@@ -35,6 +35,10 @@ the same agent **without codemode** on a shared evalset.
     - `agentspec_ids`
     - `run_environments` (default: `sdk`; set `sdk,sdk-proxy` to run both lanes)
     - `run_limit` (default: `3`)
+    - `execution_target` (default: `cloud`; set `local` to run against local agent-runtimes)
+    - `auto_start_local_agent_runtime` (default: `false`; typically `true` for local runs)
+    - `local_agent_base_url` (default: `http://127.0.0.1:8765`)
+    - `local_agent_name` (default: `default`)
 
 3. Get the report and view the evalset in Datalayer SaaS.
   - In the workflow run, download artifacts:
@@ -239,6 +243,10 @@ Trigger the **datalayer-evals** workflow from the Actions tab
 | `agentspec_ids` | `example-evals,example-evals-nocodemode` | Comma-separated variants to compare. |
 | `run_environments` | `sdk` | Lanes to execute (matrix). Use `sdk,sdk-proxy` to run both lanes. |
 | `run_limit` | `3` | Runs fetched per experiment. |
+| `execution_target` | `cloud` | Runtime execution target for `execute-runs` (`cloud` or `local`). |
+| `auto_start_local_agent_runtime` | `false` | When local, auto-start local `agent-runtimes` if unreachable. |
+| `local_agent_base_url` | `http://127.0.0.1:8765` | Local runtime base URL when target is local. |
+| `local_agent_name` | `default` | Local agent id when target is local. |
 | `ai_agents_url` | _(empty)_ | Optional API URL override. |
 
 ### Outputs

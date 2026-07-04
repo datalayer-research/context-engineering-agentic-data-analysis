@@ -32,6 +32,12 @@ Optional additional lane:
 
 - `sdk-proxy`
 
+Execution target controls:
+
+- `execution_target` defaults to `cloud` and can be set to `local`.
+- `auto_start_local_agent_runtime` controls auto-start behavior for local runs.
+- `local_agent_base_url` and `local_agent_name` configure local runtime endpoint/agent id.
+
 ## Billable Account UID
 
 The workflow supports an optional billing context via repository secret:

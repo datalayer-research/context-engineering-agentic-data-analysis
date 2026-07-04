@@ -28,6 +28,26 @@ on:
         required: false
         default: 180
         type: number
+      execution_target:
+        description: Runtime execution target for execute-runs (cloud or local).
+        required: false
+        default: cloud
+        type: string
+      auto_start_local_agent_runtime:
+        description: When execution_target is local, auto-start local agent-runtimes if unreachable.
+        required: false
+        default: "false"
+        type: string
+      local_agent_base_url:
+        description: Local agent-runtimes base URL used when execution_target=local.
+        required: false
+        default: http://127.0.0.1:8765
+        type: string
+      local_agent_name:
+        description: Local agent id used when execution_target=local.
+        required: false
+        default: default
+        type: string
       ai_agents_url:
         description: Optional AI Agents base URL override.
         required: false
@@ -82,6 +102,10 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+          INPUT_EXECUTION_TARGET: ${{ inputs.execution_target }}
+          INPUT_AUTO_START_LOCAL_AGENT_RUNTIME: ${{ inputs.auto_start_local_agent_runtime }}
+          INPUT_LOCAL_AGENT_BASE_URL: ${{ inputs.local_agent_base_url }}
+          INPUT_LOCAL_AGENT_NAME: ${{ inputs.local_agent_name }}
         with:
           mode: execute-runs
           evalset-spec-file: ${{ steps.prepare_spec.outputs.prepared-spec-path }}
@@ -129,6 +153,7 @@ jobs:
             echo "## Multi-Agentspec Evals Report"
             echo ""
             echo "- Lane: \`${{ matrix.run_environment }}\`"
+            echo "- Execution target: \`${{ inputs.execution_target }}\`"
             echo "- Evalset spec: \`${{ steps.prepare_spec.outputs.prepared-spec-path }}\`"
             echo "- Executed evalset id: \`${{ steps.execute_runs.outputs.executed-evalset-id }}\`"
             echo "- Agentspec ids: \`${{ inputs.agentspec_ids }}\`"
