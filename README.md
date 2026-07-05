@@ -249,6 +249,16 @@ Trigger the **datalayer-evals** workflow from the Actions tab
 | `local_agent_name` | `default` | Local agent id when target is local. |
 | `ai_agents_url` | _(empty)_ | Optional API URL override. |
 
+For local runtime operations (serve/list/console/exec/checkpoints/snapshots),
+use the `agent-runtimes` CLI:
+
+```bash
+agent-runtimes serve --port 8765 --find-free-port
+agent-runtimes agents ls
+agent-runtimes checkpoints ls
+agent-runtimes sandbox-snapshots ls
+```
+
 ### Outputs
 
 The workflow publishes per-lane artifacts:
