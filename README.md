@@ -24,8 +24,8 @@ the same agent **without codemode** on a shared evalset.
   - **Organization secrets** also work if they are shared with this repository.
   - **Environment secrets** are not used by this workflow as currently written (no job `environment` is configured).
   - Create required secret `DATALAYER_API_KEY`.
-  - Optionally create `DATALAYER_BILLABLE_ACCOUNT_UID`.
-  - Get both values from [Datalayer SaaS](https://datalayer.ai): sign in, go to your profile and create a API key, copy your API key, and (if needed) copy the billable account UID from your account/organization billing context.
+  - Optionally create `DATALAYER_BILLABLE_PRINCIPAL_UID`.
+  - Get both values from [Datalayer SaaS](https://datalayer.ai): sign in, go to your profile and create a API key, copy your API key, and (if needed) copy the billable principal UID from your account/organization billing context.
 
 2. Run the GitHub Action.
   - Open [Actions](https://github.com/datalayer-research/context-engineering-agentic-data-analysis/actions) in your repository.
@@ -201,7 +201,7 @@ Configure these in **Settings → Secrets and variables → Actions**:
 | Secret | Required | Purpose |
 | :-- | :-- | :-- |
 | `DATALAYER_API_KEY` | ✅ Required | Authenticates the Datalayer action. Passed as `api-key`. |
-| `DATALAYER_BILLABLE_ACCOUNT_UID` | Optional | Billable account context for cloud runtime creation and eval operations. Passed as `billable-account-uid`. |
+| `DATALAYER_BILLABLE_PRINCIPAL_UID` | Optional | Billable principal context for cloud runtime creation and eval operations. Passed as `billable-principal-uid`. |
 
 When your selected agentspecs target Amazon Bedrock models, define these
 additional GitHub secrets as well:
@@ -212,7 +212,7 @@ additional GitHub secrets as well:
 | `AWS_SECRET_ACCESS_KEY` | ✅ Yes | AWS secret key used by the Bedrock client. |
 | `AWS_DEFAULT_REGION` | ✅ Yes | Region hosting the Bedrock model endpoint. |
 
-> Never hard-code the API key or billable account UID in the workflow file or in
+> Never hard-code the API key or billable principal UID in the workflow file or in
 > spec files — always reference them through `secrets.*`.
 
 For Bedrock-backed agentspecs, expose the AWS secrets as environment variables
@@ -228,7 +228,7 @@ env:
 ### Setup
 
 1. Add the repository secret `DATALAYER_API_KEY` (and optionally
-   `DATALAYER_BILLABLE_ACCOUNT_UID`).
+   `DATALAYER_BILLABLE_PRINCIPAL_UID`).
 2. Review or customize the evalset spec under `evals/simple-example/`.
 3. Optionally override `agentspec_ids` when dispatching the workflow.
 
@@ -307,15 +307,15 @@ gh run download <run-id> --name datalayer-evals-final-reports-sdk-proxy --dir ./
 The workflow summary links the generated markdown/csv paths and the agentspec
 ids used for the run.
 
-### Billable account UID usage
+### Billable principal UID usage
 
 Billing context is sourced from the repository/organization secret
-`DATALAYER_BILLABLE_ACCOUNT_UID`.
+`DATALAYER_BILLABLE_PRINCIPAL_UID`.
 
 The workflow wiring is:
 
 ```yaml
-billable-account-uid: ${{ secrets.DATALAYER_BILLABLE_ACCOUNT_UID }}
+billable-principal-uid: ${{ secrets.DATALAYER_BILLABLE_PRINCIPAL_UID }}
 ```
 
 This value is forwarded to the Datalayer action and applied to eval operations

@@ -115,7 +115,7 @@ jobs:
           run-limit: ${{ inputs.run_limit }}
           request-timeout-seconds: ${{ inputs.request_timeout_seconds }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
-          billable-account-uid: ${{ secrets.DATALAYER_BILLABLE_ACCOUNT_UID }}
+          billable-principal-uid: ${{ secrets.DATALAYER_BILLABLE_PRINCIPAL_UID }}
 
       - name: Generate eval report
         id: evals
@@ -127,7 +127,7 @@ jobs:
           run-environment: ${{ matrix.run_environment }}
           run-limit: ${{ inputs.run_limit }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
-          billable-account-uid: ${{ secrets.DATALAYER_BILLABLE_ACCOUNT_UID }}
+          billable-principal-uid: ${{ secrets.DATALAYER_BILLABLE_PRINCIPAL_UID }}
           output-markdown: artifacts/simple-example-${{ matrix.run_environment }}-report.md
           report-artifact-name: datalayer-evals-reports-${{ matrix.run_environment }}
           upload-report-artifacts: "false"
