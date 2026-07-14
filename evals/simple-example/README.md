@@ -38,16 +38,16 @@ Execution target controls:
 - `auto_start_local_agent_runtime` controls auto-start behavior for local runs.
 - `local_agent_base_url` and `local_agent_name` configure local runtime endpoint/agent id.
 
-## Billable Principal UID
+## Billing Entity UID
 
 The workflow supports an optional billing context via repository secret:
 
-- `DATALAYER_BILLABLE_PRINCIPAL_UID`
+- `DATALAYER_BILLING_ENTITY_UID`
 
 In `.github/workflows/simple-example.yaml`, billing context is passed directly from the secret:
 
 ```yaml
-billable-principal-uid: ${{ secrets.DATALAYER_BILLABLE_PRINCIPAL_UID }}
+billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
 ```
 
 This applies billing context to eval operations and optional runtime creation.
