@@ -323,6 +323,30 @@ and optional cloud runtime creation.
 
 ---
 
+## The Analysis Environment
+
+`pyproject.toml` and `uv.lock` are the kernel the codemode agent analyses data
+in: pandas, NumPy, PyArrow, DuckDB and Matplotlib, on Python 3.13. The same
+two files build a Datalayer
+[User Environment](https://datalayer.ai/docs/environments-user), so a sandbox runs
+exactly what the lock says:
+
+```bash
+uv lock   # after any change to pyproject.toml
+python pyproject_spec.py path/to/data-analysis --name agentic-data-analysis \
+  --title "Agentic data analysis" > data-analysis.yaml
+datalayer envs create --file data-analysis.yaml
+datalayer envs build <you>/agentic-data-analysis@1 --variant datalayer --follow
+```
+
+`pyproject_spec.py` is in the `environments` folder of
+[datalayer/examples](https://github.com/datalayer/examples). Datalayer checks the
+lock against `pyproject.toml` and installs it as it is, without solving it
+again. So the lock carries Datalayer's protected pins itself, and takes its
+`jupyter-server` fork from the fork's release by URL.
+
+---
+
 ## How to Interpret the Report
 
 See the dedicated docs page: https://datalayer.ai/docs/evals-reports

@@ -1,0 +1,35 @@
+[project]
+name = "context-engineering-agentic-data-analysis"
+version = "0.1.0"
+description = "The kernel the codemode agent analyses data in: DataFrames held in the kernel, SQL over them, and plots."
+readme = "README.md"
+# The interpreter of the Datalayer base channel the environment is built on.
+requires-python = "==3.13.*"
+dependencies = [
+    # The analysis stack. Codemode keeps intermediate state in the kernel as
+    # DataFrames rather than in the prompt, and the evalset's cases ask for
+    # KPI summaries and SQL.
+    "pandas>=2.2",
+    "numpy>=2.1",
+    "pyarrow>=18",
+    "duckdb>=1.1",
+    "matplotlib>=3.9",
+    # Datalayer's protected pins (sandbox-contract/v1). A uv.lock of your own
+    # is never merged with them, so it locks them itself: the sandbox needs
+    # them to connect.
+    "ipykernel==7.3.0",
+    "jupyter-client==8.9.1",
+    "jupyter-server==2.21.0+datalayer.1",
+    "jupyter-server-nbmodel==0.2.8",
+    "jupyter-kernels==1.2.23",
+    "datalayer==1.7.4",
+]
+
+[tool.uv]
+# An environment to analyse data in, not a package to build.
+package = false
+
+[tool.uv.sources]
+# Datalayer's jupyter-server fork: no package index serves a local version, and
+# uv records a wheel's hash only when it fetched it by URL.
+jupyter-server = { url = "https://github.com/datalayer-externals/jupyter-server/releases/download/v2.21.0-datalayer.1/jupyter_server-2.21.0%2Bdatalayer.1-py3-none-any.whl" }
