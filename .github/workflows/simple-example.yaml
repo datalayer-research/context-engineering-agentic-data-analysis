@@ -84,7 +84,6 @@ jobs:
           run-limit: ${{ inputs.run_limit }}
           request-timeout-seconds: ${{ inputs.request_timeout_seconds }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
-          billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
           execution-target: ${{ inputs.execution_target }}
           auto-start-local-agent-runtime: ${{ inputs.auto_start_local_agent_runtime }}
           local-agent-base-url: ${{ inputs.local_agent_base_url }}
@@ -100,7 +99,6 @@ jobs:
           run-environment: sdk
           run-limit: ${{ inputs.run_limit }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
-          billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
           output-markdown: artifacts/simple-example-sdk-report.md
           upload-report-artifacts: "false"
           export-csv: "true"
