@@ -41,15 +41,19 @@ Execution target controls:
 With `execution_target: local`, name one agentspec per run: every agentspec is
 registered under the same `local_agent_name`, and the first one is reused.
 
-## Who Pays
+## Billing Entity UID
 
-The runs are billed to the account of `DATALAYER_API_KEY`. To bill a team or an
-organization that account belongs to, add its uid to the `Execute` and `Generate`
-steps of `.github/workflows/simple-example.yaml`:
+The workflow supports an optional billing context via repository secret:
+
+- `DATALAYER_BILLING_ENTITY_UID`
+
+In `.github/workflows/simple-example.yaml`, billing context is passed directly from the secret:
 
 ```yaml
-billing-entity-uid: <the team's or organization's uid>
+billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
 ```
+
+This applies billing context to eval operations and optional runtime creation.
 
 ## Access Uploaded Reports
 
