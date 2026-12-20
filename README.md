@@ -24,8 +24,7 @@ evalset.
   - **Organization secrets** also work if they are shared with this repository.
   - **Environment secrets** are not used by this workflow as currently written (no job `environment` is configured).
   - Create required secret `DATALAYER_API_KEY`.
-  - Optionally create `DATALAYER_BILLING_ENTITY_UID`.
-  - Get both values from [Datalayer SaaS](https://datalayer.ai): sign in, go to your profile and create a API key, copy your API key, and (if needed) copy the billing entity UID from your account/organization billing context.
+  - Get it from [Datalayer SaaS](https://datalayer.ai): sign in, go to your profile, create an API key and copy it. The runs are billed to its account.
 
 2. Run the GitHub Action.
   - Open [Actions](https://github.com/datalayer-research/context-engineering-agentic-data-analysis/actions) in your repository.
@@ -200,7 +199,6 @@ Configure these in **Settings → Secrets and variables → Actions**:
 | Secret | Required | Purpose |
 | :-- | :-- | :-- |
 | `DATALAYER_API_KEY` | ✅ Required | Authenticates the Datalayer action. Passed as `api-key`. |
-| `DATALAYER_BILLING_ENTITY_UID` | Optional | Billing Entity context for cloud runtime creation and eval operations. Passed as `billing-entity-uid`. |
 
 Cloud runs need no model provider secret: the platform runs the agents. With
 `execution_target: local` and agentspecs on Amazon Bedrock models, define these
@@ -226,8 +224,7 @@ env:
 
 ### Setup
 
-1. Add the repository secret `DATALAYER_API_KEY` (and optionally
-   `DATALAYER_BILLING_ENTITY_UID`).
+1. Add the repository secret `DATALAYER_API_KEY`.
 2. Review or customize the evalset spec under `evals/simple-example/`.
 3. Optionally override `agentspec_ids` when dispatching the workflow.
 
@@ -300,19 +297,15 @@ gh run download <run-id> --name datalayer-evals-final-reports-sdk --dir ./artifa
 The workflow summary links the generated markdown/csv paths and the agentspec
 ids used for the run.
 
-### Billing Entity UID usage
+### Who pays
 
-Billing context is sourced from the repository/organization secret
-`DATALAYER_BILLING_ENTITY_UID`.
-
-The workflow wiring is:
+The runs are billed to the account of `DATALAYER_API_KEY`. To bill a team or an
+organization that account belongs to, add its uid to the `Execute` and `Generate`
+steps of `.github/workflows/simple-example.yaml`:
 
 ```yaml
-billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
+billing-entity-uid: <the team's or organization's uid>
 ```
-
-This value is forwarded to the Datalayer action and applied to eval operations
-and optional cloud runtime creation.
 
 ---
 
