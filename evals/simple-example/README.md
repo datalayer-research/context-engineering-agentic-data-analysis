@@ -1,7 +1,14 @@
 # simple-example
 
-This scenario uses a single shared evalset baseline and compares two agentspec
-variants in the same run: the codemode agent against its no-codemode twin.
+This scenario runs one shared evalset against two agentspecs.
+
+The agents trim their input and put it in uppercase, so each case has one exact
+expected output, scored with `equals_expected`. This checks the evaluation
+pipeline; it does not measure data-analysis quality.
+
+> `text-normalizer-no-codemode-demo` declares codemode off, and `text-normalizer-demo`
+> declares no `codemode` setting. Check that codemode is on in the first agent
+> before reading a difference between the two as the effect of codemode.
 
 Canonical Evals docs: [https://datalayer.ai/docs/evals](https://datalayer.ai/docs/evals)
 
@@ -9,8 +16,8 @@ Canonical Evals docs: [https://datalayer.ai/docs/evals](https://datalayer.ai/doc
 
 Use these agentspec ids:
 
-- `example-evals` — codemode enabled.
-- `example-evals-nocodemode` — codemode disabled (A/B control).
+- `text-normalizer-demo`: no `codemode` setting declared.
+- `text-normalizer-no-codemode-demo`: codemode off.
 
 ## Files
 
@@ -21,22 +28,18 @@ Use these agentspec ids:
 The repository workflow `.github/workflows/simple-example.yaml` runs this scenario with:
 
 - `evalset-spec-file: evals/simple-example/simple-example.evalset.json`
-- `agentspec-ids: example-evals,example-evals-nocodemode`
+- `agentspec-ids: text-normalizer-demo,text-normalizer-no-codemode-demo`
 
-It runs a run-environment matrix from the `run_environments` workflow input.
-Default is:
-
-- `sdk`
-
-Optional additional lane:
-
-- `sdk-proxy`
+The run environment is `sdk`.
 
 Execution target controls:
 
 - `execution_target` defaults to `cloud` and can be set to `local`.
 - `auto_start_local_agent_runtime` controls auto-start behavior for local runs.
 - `local_agent_base_url` and `local_agent_name` configure local runtime endpoint/agent id.
+
+With `execution_target: local`, name one agentspec per run: every agentspec is
+registered under the same `local_agent_name`, and the first one is reused.
 
 ## Billing Entity UID
 
@@ -54,17 +57,13 @@ This applies billing context to eval operations and optional runtime creation.
 
 ## Access Uploaded Reports
 
-The Datalayer action uploads report artifacts in the run automatically.
+The workflow uploads the reports as one artifact.
 
 From the GitHub UI:
 
 1. Open the workflow run.
 2. Open the `Artifacts` section.
-3. Download lane artifacts:
-	- `datalayer-evals-reports-sdk`
-	- `datalayer-evals-final-reports-sdk`
-	- `datalayer-evals-reports-sdk-proxy` (when `run_environments` includes `sdk-proxy`)
-	- `datalayer-evals-final-reports-sdk-proxy` (when `run_environments` includes `sdk-proxy`)
+3. Download `datalayer-evals-final-reports-sdk`.
 
 Included report files:
 
@@ -77,5 +76,4 @@ From CLI (optional):
 
 ```bash
 gh run download <run-id> --name datalayer-evals-final-reports-sdk --dir ./artifacts
-gh run download <run-id> --name datalayer-evals-final-reports-sdk-proxy --dir ./artifacts
 ```

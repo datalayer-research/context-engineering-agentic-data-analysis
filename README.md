@@ -9,8 +9,8 @@
 This repository studies how **context engineering** — and in particular the
 **Codemode** execution strategy — changes the accuracy, latency, and cost of
 agentic data-analysis workflows. It pairs a written research framing with a
-runnable, evaluation-driven setup that compares an agent **with codemode** to
-the same agent **without codemode** on a shared evalset.
+runnable, evaluation-driven setup that compares two agentspecs on a shared
+evalset.
 
 > Read the [Research section on Datalayer AI](https://datalayer.ai/research/context-optimized-agents).
 
@@ -33,7 +33,6 @@ the same agent **without codemode** on a shared evalset.
   - Click **Run workflow** and keep defaults, or override:
     - `evalset_spec_file` (default: `evals/simple-example/simple-example.evalset.json`)
     - `agentspec_ids`
-    - `run_environments` (default: `sdk`; set `sdk,sdk-proxy` to run both lanes)
     - `run_limit` (default: `3`)
     - `execution_target` (default: `cloud`; set `local` to run against local agent-runtimes)
     - `auto_start_local_agent_runtime` (default: `false`; typically `true` for local runs)
@@ -41,9 +40,7 @@ the same agent **without codemode** on a shared evalset.
     - `local_agent_name` (default: `default`)
 
 3. Get the report and view the evalset in Datalayer SaaS.
-  - In the workflow run, download artifacts:
-    - `datalayer-evals-reports-sdk` / `datalayer-evals-reports-sdk-proxy`
-    - `datalayer-evals-final-reports-sdk` / `datalayer-evals-final-reports-sdk-proxy`
+  - In the workflow run, download the artifact `datalayer-evals-final-reports-sdk`.
   - Open markdown/CSV report files from `artifacts/`.
   - In Datalayer SaaS, open [Evals](https://datalayer.ai/evals) and use the evalset ID shown in the workflow summary/report to inspect experiments and runs.
 
@@ -131,8 +128,7 @@ practice, with metrics spanning accuracy, efficiency, reliability, and cost:
 - **Regression testing for agents** — automatic detection of quality regressions
   across code, prompt, and model changes.
 - **Paired A/B comparison** — identical tasks across adjacent reduction tiers to
-  quantify the marginal quality impact. _This is exactly what the first
-  experiment below does for the codemode-vs-no-codemode pair._
+  quantify the marginal quality impact.
 
 ### Context Engineering as a Discipline
 
@@ -152,23 +148,27 @@ design practice.
   effectively extending usable context through execution rather than token
   accumulation.
 
-> The full written paper draft lives in [`paper/PAPER.md`](paper/PAPER.md).
-
 ---
 
-## First Experiment: Codemode vs No-Codemode
+## First Experiment: Two Agentspecs, One Evalset
 
-The first runnable case is a paired A/B comparison that runs **one shared
-evalset** against **two agentspec variants** in the same run:
+The first runnable case runs **one shared evalset** against **two agentspecs** in
+the same run:
 
-| Agentspec | Codemode | Role |
-| :-- | :-- | :-- |
-| `example-evals` | enabled | Codemode agent (state externalized to a kernel) |
-| `example-evals-nocodemode` | disabled | Same agent, natural-language reasoning only |
+| Agentspec | Codemode setting |
+| :-- | :-- |
+| `text-normalizer-demo` | not declared |
+| `text-normalizer-no-codemode-demo` | off |
 
-Because both variants run against the identical evalset, the resulting report
-isolates the effect of codemode on the pass rate. The scenario configs live in
-[`evals/simple-example/`](evals/simple-example/):
+The agents trim their input and put it in uppercase, so each case has one exact
+expected output, scored with `equals_expected`. This checks the evaluation
+pipeline; it does not measure data-analysis quality.
+
+> `text-normalizer-no-codemode-demo` declares codemode off, and `text-normalizer-demo`
+> declares no `codemode` setting. Check that codemode is on in the first agent
+> before reading a difference between the two as the effect of codemode.
+
+The scenario config lives in [`evals/simple-example/`](evals/simple-example/):
 
 - `simple-example.evalset.json` — canonical baseline evalset for the scenario.
 
@@ -176,7 +176,7 @@ Each spec declares the comparison metadata:
 
 ```json
 "metadata": {
-  "agentspec_ids": ["example-evals", "example-evals-nocodemode"],
+  "agentspec_ids": ["text-normalizer-demo", "text-normalizer-no-codemode-demo"],
   "comparison_mode": "same-evalset-multiple-agentspecs"
 }
 ```
@@ -186,9 +186,8 @@ Each spec declares the comparison metadata:
 ## Automated Evals in GitHub Actions
 
 The workflow at [`.github/workflows/simple-example.yaml`](.github/workflows/simple-example.yaml)
-runs the shared evalset baseline across both agentspec variants, with a
-configurable run-environment matrix (default lane: `sdk`; optional additional
-lane: `sdk-proxy`), and uploads markdown + CSV reports as artifacts.
+runs the shared evalset baseline across both agentspecs and uploads markdown +
+CSV reports as an artifact.
 
 ### Required and optional secrets
 
@@ -203,10 +202,11 @@ Configure these in **Settings → Secrets and variables → Actions**:
 | `DATALAYER_API_KEY` | ✅ Required | Authenticates the Datalayer action. Passed as `api-key`. |
 | `DATALAYER_BILLING_ENTITY_UID` | Optional | Billing Entity context for cloud runtime creation and eval operations. Passed as `billing-entity-uid`. |
 
-When your selected agentspecs target Amazon Bedrock models, define these
+Cloud runs need no model provider secret: the platform runs the agents. With
+`execution_target: local` and agentspecs on Amazon Bedrock models, define these
 additional GitHub secrets as well:
 
-| Secret | Required for Bedrock agentspecs | Purpose |
+| Secret | Required for local Bedrock runs | Purpose |
 | :-- | :-- | :-- |
 | `AWS_ACCESS_KEY_ID` | ✅ Yes | AWS access key used by the Bedrock client. |
 | `AWS_SECRET_ACCESS_KEY` | ✅ Yes | AWS secret key used by the Bedrock client. |
@@ -215,8 +215,7 @@ additional GitHub secrets as well:
 > Never hard-code the API key or billing entity UID in the workflow file or in
 > spec files — always reference them through `secrets.*`.
 
-For Bedrock-backed agentspecs, expose the AWS secrets as environment variables
-on the eval step (or at job level):
+The workflow exposes them as environment variables on the execute step:
 
 ```yaml
 env:
@@ -240,42 +239,37 @@ Trigger the **datalayer-evals** workflow from the Actions tab
 | Input | Default | Notes |
 | :-- | :-- | :-- |
 | `evalset_spec_file` | `evals/simple-example/simple-example.evalset.json` | Shared baseline evalset. |
-| `agentspec_ids` | `example-evals,example-evals-nocodemode` | Comma-separated variants to compare. |
-| `run_environments` | `sdk` | Lanes to execute (matrix). Use `sdk,sdk-proxy` to run both lanes. |
-| `run_limit` | `3` | Runs fetched per experiment. |
+| `agentspec_ids` | `text-normalizer-demo,text-normalizer-no-codemode-demo` | Comma-separated variants to compare. |
+| `run_limit` | `3` | Runs executed per agentspec (one launch each on cloud), and runs fetched by the report. |
+| `request_timeout_seconds` | `180` | Timeout of one agent call. |
 | `execution_target` | `cloud` | Runtime execution target for `execute-runs` (`cloud` or `local`). |
 | `auto_start_local_agent_runtime` | `false` | When local, auto-start local `agent-runtimes` if unreachable. |
 | `local_agent_base_url` | `http://127.0.0.1:8765` | Local runtime base URL when target is local. |
 | `local_agent_name` | `default` | Local agent id when target is local. |
 | `ai_agents_url` | _(empty)_ | Optional API URL override. |
 
-For local runtime operations (serve/list/console/exec/checkpoints/snapshots),
-use the `agent-runtimes` CLI:
+With `execution_target: local`, name one agentspec per run: every agentspec is
+registered under the same `local_agent_name`, and the first one is reused.
+
+Use the `agent-runtimes` CLI to serve locally and to list runtimes and snapshots:
 
 ```bash
-agent-runtimes serve --port 8765 --find-free-port
-agent-runtimes agents ls
-agent-runtimes checkpoints ls
-agent-runtimes sandbox-snapshots ls
+agent-runtimes serve local: --port 8765 --find-free-port
+agent-runtimes ls
+agent-runtimes snapshots agents ls
+agent-runtimes snapshots sandboxes ls
 ```
 
 ### Outputs
 
-The workflow publishes per-lane artifacts:
+The workflow publishes one artifact, `datalayer-evals-final-reports-sdk`.
 
-- `datalayer-evals-reports-sdk` / `datalayer-evals-reports-sdk-proxy`
-  (uploaded by the Datalayer action)
-- `datalayer-evals-final-reports-sdk` / `datalayer-evals-final-reports-sdk-proxy`
-  (final workflow upload step)
-
-Typical files inside those artifacts:
+Typical files inside it:
 
 - `artifacts/simple-example-sdk-report.md`
 - `artifacts/simple-example-sdk-report.csv`
 - `artifacts/simple-example-sdk-report.md.log` (full structured report JSON)
-- `artifacts/simple-example-sdk-proxy-report.md`
-- `artifacts/simple-example-sdk-proxy-report.csv`
-- `artifacts/simple-example-sdk-proxy-report.md.log`
+- `artifacts/specs/simple-example-sdk.evalset.json`
 - timestamped markdown/csv outputs
 
 Download from the GitHub UI (workflow run → **Artifacts**) or via the CLI:
@@ -301,7 +295,6 @@ gh auth login
 
 ```bash
 gh run download <run-id> --name datalayer-evals-final-reports-sdk --dir ./artifacts
-gh run download <run-id> --name datalayer-evals-final-reports-sdk-proxy --dir ./artifacts
 ```
 
 The workflow summary links the generated markdown/csv paths and the agentspec

@@ -9,17 +9,12 @@ on:
         default: evals/simple-example/simple-example.evalset.json
         type: string
       agentspec_ids:
-        description: Comma-separated agentspec ids to bootstrap (multi-agentspec mode).
+        description: Comma-separated agentspec ids to compare, one experiment each.
         required: false
-        default: example-evals,example-evals-nocodemode
-        type: string
-      run_environments:
-        description: Comma-separated run environments to execute (sdk,sdk-proxy).
-        required: false
-        default: sdk
+        default: text-normalizer-demo,text-normalizer-no-codemode-demo
         type: string
       run_limit:
-        description: Runs fetched per experiment.
+        description: Runs executed per agentspec (one launch each on cloud), and runs fetched by the report.
         required: false
         default: "3"
         type: string
@@ -32,12 +27,15 @@ on:
         description: Runtime execution target for execute-runs (cloud or local).
         required: false
         default: cloud
-        type: string
+        type: choice
+        options:
+          - cloud
+          - local
       auto_start_local_agent_runtime:
         description: When execution_target is local, auto-start local agent-runtimes if unreachable.
         required: false
-        default: "false"
-        type: string
+        default: false
+        type: boolean
       local_agent_base_url:
         description: Local agent-runtimes base URL used when execution_target=local.
         required: false
@@ -55,44 +53,19 @@ on:
         type: string
 
 jobs:
-  prepare-matrix:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.build_matrix.outputs.matrix }}
-    steps:
-      - name: Build run-environment matrix
-        id: build_matrix
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const raw = `${{ inputs.run_environments }}` || 'sdk';
-            const lanes = raw
-              .split(',')
-              .map((lane) => lane.trim())
-              .filter(Boolean);
-            const deduped = [...new Set(lanes.length ? lanes : ['sdk'])];
-            const matrix = { run_environment: deduped };
-            core.setOutput('matrix', JSON.stringify(matrix));
-            console.log(`Resolved matrix: ${JSON.stringify(matrix)}`);
-
   evals:
-    needs: prepare-matrix
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare lane-specific evalset spec
+      - name: Prepare evalset spec
         id: prepare_spec
         uses: datalayer/github-actions@main
         with:
           mode: prepare-spec
           evalset-spec-file: ${{ inputs.evalset_spec_file }}
-          run-environment: ${{ matrix.run_environment }}
+          run-environment: sdk
           prepared-spec-output-dir: artifacts/specs
 
       - name: Execute multi-agentspec eval runs
@@ -102,20 +75,20 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
-          INPUT_EXECUTION_TARGET: ${{ inputs.execution_target }}
-          INPUT_AUTO_START_LOCAL_AGENT_RUNTIME: ${{ inputs.auto_start_local_agent_runtime }}
-          INPUT_LOCAL_AGENT_BASE_URL: ${{ inputs.local_agent_base_url }}
-          INPUT_LOCAL_AGENT_NAME: ${{ inputs.local_agent_name }}
         with:
           mode: execute-runs
           evalset-spec-file: ${{ steps.prepare_spec.outputs.prepared-spec-path }}
           agentspec-ids: ${{ inputs.agentspec_ids }}
           api-key: ${{ secrets.DATALAYER_API_KEY }}
-          run-environment: ${{ matrix.run_environment }}
+          run-environment: sdk
           run-limit: ${{ inputs.run_limit }}
           request-timeout-seconds: ${{ inputs.request_timeout_seconds }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
           billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
+          execution-target: ${{ inputs.execution_target }}
+          auto-start-local-agent-runtime: ${{ inputs.auto_start_local_agent_runtime }}
+          local-agent-base-url: ${{ inputs.local_agent_base_url }}
+          local-agent-name: ${{ inputs.local_agent_name }}
 
       - name: Generate eval report
         id: evals
@@ -124,12 +97,11 @@ jobs:
           mode: run-report
           evalset-id: ${{ steps.execute_runs.outputs.executed-evalset-id }}
           api-key: ${{ secrets.DATALAYER_API_KEY }}
-          run-environment: ${{ matrix.run_environment }}
+          run-environment: sdk
           run-limit: ${{ inputs.run_limit }}
           ai-agents-url: ${{ inputs.ai_agents_url }}
           billing-entity-uid: ${{ secrets.DATALAYER_BILLING_ENTITY_UID }}
-          output-markdown: artifacts/simple-example-${{ matrix.run_environment }}-report.md
-          report-artifact-name: datalayer-evals-reports-${{ matrix.run_environment }}
+          output-markdown: artifacts/simple-example-sdk-report.md
           upload-report-artifacts: "false"
           export-csv: "true"
 
@@ -137,7 +109,7 @@ jobs:
         id: upload
         uses: actions/upload-artifact@v4
         with:
-          name: datalayer-evals-final-reports-${{ matrix.run_environment }}
+          name: datalayer-evals-final-reports-sdk
           path: |
             ${{ steps.evals.outputs.report-file }}
             ${{ steps.evals.outputs.csv-file }}
@@ -152,13 +124,12 @@ jobs:
           {
             echo "## Multi-Agentspec Evals Report"
             echo ""
-            echo "- Lane: \`${{ matrix.run_environment }}\`"
             echo "- Execution target: \`${{ inputs.execution_target }}\`"
             echo "- Evalset spec: \`${{ steps.prepare_spec.outputs.prepared-spec-path }}\`"
             echo "- Executed evalset id: \`${{ steps.execute_runs.outputs.executed-evalset-id }}\`"
             echo "- Agentspec ids: \`${{ inputs.agentspec_ids }}\`"
             echo "- Markdown report: \`${{ steps.evals.outputs.report-file }}\`"
             echo "- CSV report: \`${{ steps.evals.outputs.csv-file }}\`"
-            echo "- Uploaded artifacts: \`datalayer-evals-reports-${{ matrix.run_environment }}\` and \`datalayer-evals-final-reports-${{ matrix.run_environment }}\`"
-            echo "- [Download reports (datalayer-evals-final-reports-${{ matrix.run_environment }})](${{ steps.upload.outputs.artifact-url }})"
+            echo "- Uploaded artifacts: \`datalayer-evals-final-reports-sdk\`"
+            echo "- [Download reports (datalayer-evals-final-reports-sdk)](${{ steps.upload.outputs.artifact-url }})"
           } >> "$GITHUB_STEP_SUMMARY"

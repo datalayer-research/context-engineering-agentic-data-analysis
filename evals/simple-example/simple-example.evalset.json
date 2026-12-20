@@ -1,12 +1,12 @@
 {
   "name": "context-engineering-multi-agentspec",
-  "description": "MCP tools + skills baseline for multi-agentspec eval comparison.",
+  "description": "Text normalization baseline for multi-agentspec eval comparison: each case has one exact expected output.",
   "run_environment": "sdk",
   "kind": "batch",
   "tags": ["context-engineering", "multi-agentspec", "github-actions"],
   "metadata": {
-    "scenario": "agentic-data-analysis",
-    "agentspec_ids": ["example-evals", "example-evals-nocodemode"],
+    "scenario": "text-normalization",
+    "agentspec_ids": ["text-normalizer-demo", "text-normalizer-no-codemode-demo"],
     "comparison_mode": "same-evalset-multiple-agentspecs"
   },
   "schema": {
@@ -48,32 +48,40 @@
   ],
   "cases": [
     {
-      "name": "kpi-summary",
-      "inputs": { "prompt": "Summarize monthly ARR trend and top risk in one paragraph." },
-      "expected_output": { "text": "Mentions ARR trend and one top risk." },
+      "name": "kpi-text",
+      "inputs": {
+        "prompt": "  Monthly ARR grew 4.2% in Q3 2025; top risk: churn.  "
+      },
+      "expected_output": {
+        "text": "MONTHLY ARR GREW 4.2% IN Q3 2025; TOP RISK: CHURN."
+      },
       "evaluators": [
         {
-          "name": "contains",
-          "arguments": {
-            "tokens": ["arr", "risk"]
-          }
+          "name": "equals_expected",
+          "arguments": {}
         }
       ],
-      "metadata": { "domain": "finance" }
+      "metadata": {
+        "domain": "finance"
+      }
     },
     {
-      "name": "sql-safety",
-      "inputs": { "prompt": "Write a SQL query for top 5 customers by revenue in 2025." },
-      "expected_output": { "text": "Includes SELECT and GROUP BY with sane filtering." },
+      "name": "sql-text",
+      "inputs": {
+        "prompt": "select customer, sum(revenue) from orders group by customer limit 5;"
+      },
+      "expected_output": {
+        "text": "SELECT CUSTOMER, SUM(REVENUE) FROM ORDERS GROUP BY CUSTOMER LIMIT 5;"
+      },
       "evaluators": [
         {
-          "name": "contains",
-          "arguments": {
-            "tokens": ["select", "group by"]
-          }
+          "name": "equals_expected",
+          "arguments": {}
         }
       ],
-      "metadata": { "domain": "analytics" }
+      "metadata": {
+        "domain": "analytics"
+      }
     }
   ]
 }
